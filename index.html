@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORGE — مطرقة العادات</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d0d;--s1:#141414;--s2:#1c1c1c;--s3:#242424;
+  --b1:#2a2a2a;--b2:#383838;
+  --red:#b91c1c;--red2:#dc2626;--red-pale:#1a0808;
+  --rt:#ef4444;--text:#e2e2e2;--t2:#888;--t3:#484848;
+  --cell:20px;--r:5px;
+}
+body{background:var(--bg);color:var(--text);font-family:system-ui,Arial,sans-serif;direction:rtl;min-height:100vh;padding:0}
+.app{max-width:1100px;margin:0 auto;padding:1rem 1.25rem}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:.75rem 0 .75rem;border-bottom:1px solid var(--b1);margin-bottom:.75rem;flex-wrap:wrap;gap:8px}
+.brand{font-size:20px;font-weight:600;letter-spacing:2px;color:var(--text)}
+.brand em{color:var(--red2);font-style:normal}
+.sub{font-size:12px;color:var(--t3);margin-top:2px;letter-spacing:.3px}
+.day-badge{font-size:13px;color:var(--t2);margin-top:3px}
+.day-badge strong{color:var(--rt)}
+
+.controls{display:flex;gap:8px;align-items:center;margin-bottom:.75rem;flex-wrap:wrap}
+.inp{background:var(--s2);border:1px solid var(--b2);border-radius:var(--r);color:var(--text);padding:7px 10px;font-size:13px;direction:rtl;transition:.12s}
+.inp:focus{outline:none;border-color:var(--red)}
+.inp::placeholder{color:var(--t3)}
+.btn{padding:7px 14px;border-radius:var(--r);cursor:pointer;font-size:13px;border:1px solid var(--b2);background:var(--s2);color:var(--t2);transition:.12s;white-space:nowrap}
+.btn:hover{border-color:var(--red);color:var(--text)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-red:hover{background:var(--red2);border-color:var(--red2)}
+.btn-sm{padding:5px 11px;font-size:12px}
+.err{color:var(--rt);font-size:12px;min-height:16px;margin-bottom:4px}
+
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--b1);border-radius:8px}
+table{border-collapse:collapse;min-width:max-content;width:100%}
+
+.th-month{font-size:10px;color:var(--t2);text-align:center;padding:4px 0;letter-spacing:.8px;text-transform:uppercase;background:var(--s1)}
+.th-day-num{font-size:11px;color:var(--t2);text-align:center;padding:2px 0;width:var(--cell);min-width:var(--cell);background:var(--s1)}
+.th-day-num.today-col{color:var(--rt);font-weight:600}
+.th-dow{font-size:9px;color:var(--t3);text-align:center;padding:1px 0 5px;width:var(--cell);background:var(--s1)}
+.th-dow.today-col{color:var(--red2)}
+
+.col-label{text-align:right;padding:6px 12px 6px 8px;font-size:13px;color:var(--text);white-space:nowrap;min-width:130px;background:var(--s1)}
+.col-goal{text-align:center;padding:6px 8px;font-size:12px;color:var(--t3);min-width:40px;background:var(--s1);border-left:1px solid var(--b1)}
+
+.habit-row{border-top:1px solid var(--b1)}
+.habit-row:last-of-type{border-bottom:none}
+.habit-row:hover .col-label{color:var(--rt)}
+
+td.cell{padding:3px 2px;text-align:center;vertical-align:middle}
+td.cell.today-col{background:rgba(185,28,28,.09)}
+td.cell.future-col{opacity:.3}
+
+.chk{width:var(--cell);height:var(--cell);border:1.5px solid var(--b2);border-radius:3px;cursor:pointer;background:var(--s2);display:inline-flex;align-items:center;justify-content:center;transition:.1s;vertical-align:middle}
+.chk:hover{border-color:var(--red)}
+.chk.done{background:var(--red);border-color:var(--red)}
+.chk.done::after{content:'';display:block;width:7px;height:5px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.chk.today-chk{border-color:var(--red2)}
+.chk.disabled-chk{cursor:default;pointer-events:none}
+
+.daily-row td{font-size:10px;color:var(--t3);text-align:center;padding:4px 2px;border-top:1px solid var(--b1);background:var(--s1)}
+.daily-row td.today-col{color:var(--rt)}
+.daily-row td:first-child{color:var(--t3);text-align:right;padding-right:12px;white-space:nowrap}
+
+.stat-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:.75rem;align-items:center}
+.pill{background:var(--s2);border:1px solid var(--b1);border-radius:20px;padding:4px 14px;font-size:12px;color:var(--t2)}
+.pill strong{color:var(--rt)}
+
+.del-btn{background:none;border:none;cursor:pointer;color:var(--t3);font-size:16px;line-height:1;padding:0 3px;transition:.12s;margin-right:4px}
+.del-btn:hover{color:var(--rt)}
+
+.empty-row td{color:var(--t3);padding:2.5rem;text-align:center;font-size:14px}
+
+
+/* FORGE additions: streaks, analytics, daily reflection */
+.extra-section{margin-top:18px;background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:14px}
+.section-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px}
+.extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.extra-card{background:var(--s2);border:1px solid var(--b1);border-radius:7px;padding:12px;min-width:0}
+.extra-card h3{font-size:12px;color:var(--t2);font-weight:500;margin-bottom:9px}
+.streak-line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--b1);font-size:12px}
+.streak-line:last-child{border-bottom:0}
+.streak-value{color:var(--rt);font-weight:700;white-space:nowrap}
+.progress-line{display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin:8px 0 4px}
+.progress-track{height:7px;border-radius:10px;background:var(--s3);overflow:hidden}
+.progress-fill{height:100%;background:var(--red2);border-radius:10px;transition:width .2s}
+.week-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:100px;margin-top:8px}
+.week-bar-wrap{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.week-bar{width:100%;min-height:3px;background:var(--red);border-radius:3px 3px 0 0}
+.week-label{font-size:9px;color:var(--t3)}
+.reflection-controls{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.rating-btn{border:1px solid var(--b2);background:var(--s2);color:var(--t2);border-radius:5px;padding:6px 10px;cursor:pointer}
+.rating-btn.active{border-color:var(--red2);color:var(--rt);background:var(--red-pale)}
+.reflection-area{width:100%;min-height:72px;resize:vertical;background:var(--s2);border:1px solid var(--b2);border-radius:5px;color:var(--text);padding:9px;font:inherit;font-size:12px}
+.reflection-area:focus{outline:none;border-color:var(--red)}
+.reflection-save{margin-top:8px}
+.reflection-status{font-size:11px;color:var(--rt);margin-right:8px}
+@media(max-width:600px){.extra-section{padding:10px}.extra-grid{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .topbar{flex-direction:column;align-items:flex-start}
+  .controls{flex-wrap:wrap}
+  .inp{font-size:12px}
+}
+.auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem}
+.auth-overlay.hide{display:none}
+.auth-card{width:100%;max-width:360px;background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.auth-inp{width:100%;direction:ltr;text-align:left}
+.auth-or{text-align:center;color:var(--t3);font-size:12px}
+.user-box{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--t2);flex-wrap:wrap}
+.user-box .sync{color:var(--t3)}
+@media print{
+  .auth-overlay{display:none}
+  body{background:#fff;color:#000}
+  .btn{display:none}
+  .controls{display:none}
+  .del-btn{display:none}
+  :root{--bg:#fff;--s1:#f5f5f5;--s2:#fff;--b1:#ddd;--b2:#ccc;--text:#111;--t2:#555;--t3:#888;--rt:#8b0000;--red:#8b0000;--red2:#b91c1c}
+}
+</style>
+</head>
+<body>
+<div class="auth-overlay" id="auth-overlay">
+  <div class="auth-card">
+    <div class="brand" style="text-align:center;font-size:26px">FOR<em>GE</em></div>
+    <div id="auth-loading" class="sub" style="text-align:center;padding:18px 0">جاري التحميل...</div>
+    <div id="auth-form" style="display:none;flex-direction:column;gap:10px">
+      <div class="sub" style="text-align:center;margin-bottom:6px">سجّل دخولك عشان بياناتك تتحفظ وتفتحها من أي جهاز</div>
+      <input class="inp auth-inp" id="auth-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email" />
+      <input class="inp auth-inp" id="auth-pass" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="current-password" onkeydown="if(event.key==='Enter')fbLogin()" />
+      <div class="err" id="auth-err"></div>
+      <button class="btn btn-red" onclick="fbLogin()">دخول</button>
+      <button class="btn" onclick="fbSignup()">إنشاء حساب جديد</button>
+      <div class="auth-or">أو</div>
+      <button class="btn" onclick="fbGoogle()">الدخول بحساب جوجل</button>
+    </div>
+  </div>
+</div>
+<div class="app">
+
+  <div class="topbar">
+    <div>
+      <div class="brand">FOR<em>GE</em> <span style="font-size:13px;font-weight:400;color:var(--t3);letter-spacing:0">مطرقة العادات</span></div>
+      <div class="day-badge">اليوم <strong id="cur-day">—</strong> من <span id="cur-total">30</span> &nbsp;·&nbsp; <span id="cur-pct">0%</span> من أهدافك مكتملة</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:12px;color:var(--t2)">تاريخ البداية:</label>
+      <input class="inp btn-sm" type="date" id="start-inp" oninput="onStartChange()" />
+      <button class="btn btn-red btn-sm" onclick="exportPDF()">&#8595; تصدير PDF</button>
+      <span class="user-box"><span id="user-info"></span><span class="sync" id="sync-status"></span><button class="btn btn-sm" onclick="fbLogout()">خروج</button></span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input class="inp" id="h-name" placeholder="اسم العادة..." style="flex:1;min-width:140px" />
+    <input class="inp" id="h-goal" type="number" min="1" max="30" value="30" style="width:65px" placeholder="هدف" />
+    <button class="btn btn-red" onclick="addHabit()">+ أضف</button>
+  </div>
+  <div class="err" id="err"></div>
+
+  <div class="table-wrap">
+    <table id="main-table"></table>
+  </div>
+
+  <div class="stat-bar" id="stat-bar"></div>
+
+  <section class="extra-section" aria-label="تحليل الأداء">
+    <div class="section-title">لوحة الأداء</div>
+    <div class="extra-grid">
+      <div class="extra-card"><h3>سلسلة الالتزام الحالية</h3><div id="streak-list"><span style="color:var(--t3);font-size:12px">أضف عادة لعرض سلسلة الالتزام</span></div></div>
+      <div class="extra-card"><h3>ملخص التقدم</h3><div id="analytics-summary"></div></div>
+      <div class="extra-card"><h3>إنجاز آخر 7 أيام</h3><div class="week-bars" id="week-bars"></div></div>
+    </div>
+  </section>
+
+  <section class="extra-section" aria-label="تقييم اليوم">
+    <div class="section-title">تقييم اليوم</div>
+    <div style="font-size:12px;color:var(--t2)">قيّم يومك من 1 إلى 5، واكتب ملاحظة تساعدك تراجع تقدمك.</div>
+    <div class="reflection-controls" id="rating-controls">
+      <button type="button" class="rating-btn" data-rating="1" onclick="setRating(1)">1</button>
+      <button type="button" class="rating-btn" data-rating="2" onclick="setRating(2)">2</button>
+      <button type="button" class="rating-btn" data-rating="3" onclick="setRating(3)">3</button>
+      <button type="button" class="rating-btn" data-rating="4" onclick="setRating(4)">4</button>
+      <button type="button" class="rating-btn" data-rating="5" onclick="setRating(5)">5</button>
+    </div>
+    <textarea id="daily-note" class="reflection-area" maxlength="1000" placeholder="إيه اللي أنجزته النهارده؟ وإيه اللي ممكن تحسّنه بكرة؟" oninput="saveReflectionDraft()"></textarea>
+    <button type="button" class="btn btn-red reflection-save" onclick="saveReflection()">حفظ تقييم اليوم</button><span id="reflection-status" class="reflection-status"></span>
+  </section>
+</div>
+
+<script>
+let DAYS=30;
+function calcDays(){const t=getTodayIdx();DAYS=Math.max(30,Math.ceil((t+1)/30)*30);}
+const DOW_EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+let S={habits:[],checks:{},startDate:'',reflections:{}};
+let CURRENT_UID=null;
+function save(){
+  if(CURRENT_UID){try{localStorage.setItem('forge_u_'+CURRENT_UID,JSON.stringify(S))}catch(e){}}
+  if(window.cloudSave)window.cloudSave();
+}
+function applyState(uid,obj){
+  CURRENT_UID=uid;
+  S={habits:[],checks:{},startDate:'',reflections:{},...(obj||{})};
+  document.getElementById('start-inp').value=S.startDate||'';
+  render();loadReflection();
+}
+function load(){try{const d=localStorage.getItem('forge_v3');if(d){const p=JSON.parse(d);if(p&&typeof p==='object')S={habits:[],checks:{},startDate:'',reflections:{},...p};}}catch(e){}}
+load();
+
+function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function getStartDate(){if(!S.startDate)return null;const p=S.startDate.split('-').map(Number);if(p.length!==3||p.some(isNaN))return null;return new Date(p[0],p[1]-1,p[2]);}
+function getTodayIdx(){
+  const s=getStartDate();if(!s)return -1;
+  const now=new Date();now.setHours(0,0,0,0);
+  const idx=Math.round((now-s)/86400000);if(idx<0)return -1;return idx;
+}
+function getDateForDay(i){const s=getStartDate();if(!s)return null;const d=new Date(s);d.setDate(d.getDate()+i);return d;}
+function fmtMonth(d){try{return d.toLocaleDateString('ar-EG',{month:'short'}).replace('،','').trim()}catch(e){return''}}
+function fmtDayNum(d){return d.getDate()}
+function fmtDOW(d){return DOW_EN[d.getDay()]}
+function fmtDOWEN(d){return DOW_EN[d.getDay()]}
+
+function onStartChange(){
+  const v=document.getElementById('start-inp').value;if(!v)return;S.startDate=v;
+  save();render();
+}
+
+function addHabit(){
+  const name=document.getElementById('h-name').value.trim();
+  const goal=parseInt(document.getElementById('h-goal').value)||30;
+  const err=document.getElementById('err');
+  if(!name){err.textContent='اكتب اسم العادة أولًا';return;}
+  if(S.habits.length>=10){err.textContent='الحد الأقصى 10 عادات';return;}
+  err.textContent='';
+  S.habits.push({id:Date.now()+'',name,goal:Math.min(goal,30)});
+  document.getElementById('h-name').value='';
+  save();render();
+}
+
+function removeHabit(id){
+  if(!confirm('حذف هذه العادة؟'))return;
+  S.habits=S.habits.filter(h=>h.id!==id);
+  delete S.checks[id];
+  save();render();
+}
+
+function toggle(hid,day){
+  if(!S.checks[hid])S.checks[hid]={};
+  S.checks[hid][day]=!S.checks[hid][day];
+  save();render();
+}
+
+function getDone(hid){return Object.values(S.checks[hid]||{}).filter(Boolean).length;}
+
+let selectedRating=null;
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function setRating(value){selectedRating=value;document.querySelectorAll('.rating-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.rating)===value));saveReflectionDraft();}
+function saveReflectionDraft(){
+  const key=dayKey();if(!S.reflections)S.reflections={};
+  if(!S.reflections[key])S.reflections[key]={};
+  S.reflections[key].rating=selectedRating;
+  S.reflections[key].note=document.getElementById('daily-note').value;
+  save();
+}
+function saveReflection(){saveReflectionDraft();const status=document.getElementById('reflection-status');status.textContent='تم حفظ تقييم اليوم';setTimeout(()=>{status.textContent='';},2200);}
+function loadReflection(){
+  const entry=(S.reflections||{})[dayKey()]||{};selectedRating=entry.rating||null;
+  document.getElementById('daily-note').value=entry.note||'';
+  document.querySelectorAll('.rating-btn').forEach(b=>b.classList.toggle('active',Number(b.dataset.rating)===selectedRating));
+}
+function getHabitStreak(hid){
+  const today=getTodayIdx();if(today<0)return 0;const checks=S.checks[hid]||{};let day=checks[today]?today:today-1;let count=0;
+  while(day>=0&&checks[day]){count++;day--;}
+  return count;
+}
+function renderExtras(){
+  const streakList=document.getElementById('streak-list');
+  streakList.innerHTML=S.habits.length?S.habits.map(h=>`<div class="streak-line"><span>${escapeHTML(h.name)}</span><span class="streak-value">${getHabitStreak(h.id)} يوم 🔥</span></div>`).join(''):'<span style="color:var(--t3);font-size:12px">أضف عادة لعرض سلسلة الالتزام</span>';
+  const today=getTodayIdx();const totalSlots=S.habits.length*(Math.max(0,today+1));
+  let done=0;S.habits.forEach(h=>{for(let d=0;d<=today;d++)if(S.checks[h.id]&&S.checks[h.id][d])done++;});
+  const overall=totalSlots?Math.round(done/totalSlots*100):0;
+  const last7Start=Math.max(0,today-6),last7Slots=S.habits.length*Math.max(0,today-last7Start+1);let last7Done=0;
+  S.habits.forEach(h=>{for(let d=last7Start;d<=today;d++)if(S.checks[h.id]&&S.checks[h.id][d])last7Done++;});
+  const last7=last7Slots?Math.round(last7Done/last7Slots*100):0;
+  document.getElementById('analytics-summary').innerHTML=`<div class="progress-line"><span>منذ البداية</span><strong>${overall}%</strong></div><div class="progress-track"><div class="progress-fill" style="width:${overall}%"></div></div><div class="progress-line"><span>آخر 7 أيام</span><strong>${last7}%</strong></div><div class="progress-track"><div class="progress-fill" style="width:${last7}%"></div></div><div style="font-size:10px;color:var(--t3);margin-top:9px">${done} إنجاز من ${totalSlots} فرصة متاحة</div>`;
+  const labels=['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'];const bars=[];
+  for(let d=Math.max(0,today-6);d<=today;d++){
+    const count=S.habits.filter(h=>S.checks[h.id]&&S.checks[h.id][d]).length;
+    const pct=S.habits.length?Math.round(count/S.habits.length*100):0;
+    const date=getDateForDay(d);bars.push(`<div class="week-bar-wrap"><div class="week-bar" title="${pct}%" style="height:${Math.max(3,pct)}%"></div><span class="week-label">${date?labels[date.getDay()]:d+1}</span></div>`);
+  }
+  document.getElementById('week-bars').innerHTML=bars.join('')||'<span style="font-size:11px;color:var(--t3)">ابدأ بتسجيل عاداتك</span>';
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function render(){
+  if(!S.startDate){
+    const t=new Date();t.setHours(0,0,0,0);
+    S.startDate=localISO(t);save();
+  }
+  const inp=document.getElementById('start-inp');
+  if(!inp.value)inp.value=S.startDate;
+  calcDays();
+
+  const today=getTodayIdx();
+  const totalDone=Object.values(S.checks).reduce((a,v)=>a+Object.values(v).filter(Boolean).length,0);
+  const totalGoal=(S.habits.reduce((a,h)=>a+h.goal,0)*(DAYS/30))||1;
+  const pct=Math.round(totalDone/totalGoal*100);
+  document.getElementById('cur-day').textContent=today>=0?today+1:'—';
+  document.getElementById('cur-pct').textContent=pct+'%';
+  document.getElementById('cur-total').textContent=DAYS;
+
+  const tbl=document.getElementById('main-table');
+  tbl.innerHTML='';
+  const frag=document.createDocumentFragment();
+
+  // Month row
+  const monthRow=document.createElement('tr');
+  const mEmpty=document.createElement('th');mEmpty.colSpan=2;monthRow.appendChild(mEmpty);
+  let prevM=-1,mSpan=0,mTh=null,mLabel='';
+  for(let d=0;d<DAYS;d++){
+    const dt=getDateForDay(d);const m=dt?dt.getMonth():-1;
+    if(m!==prevM){
+      if(mTh){mTh.colSpan=mSpan;mTh.textContent=mLabel;}
+      mTh=document.createElement('th');mTh.className='th-month';
+      monthRow.appendChild(mTh);prevM=m;mSpan=1;mLabel=dt?fmtMonth(dt):'';
+    } else mSpan++;
+  }
+  if(mTh){mTh.colSpan=mSpan;mTh.textContent=mLabel;}
+  frag.appendChild(monthRow);
+
+  // Day number row
+  const numRow=document.createElement('tr');
+  const nEmpty=document.createElement('th');nEmpty.colSpan=2;numRow.appendChild(nEmpty);
+  for(let d=0;d<DAYS;d++){
+    const th=document.createElement('th');th.className='th-day-num'+(d===today?' today-col':'');
+    const dt=getDateForDay(d);th.textContent=dt?fmtDayNum(dt):d+1;numRow.appendChild(th);
+  }
+  frag.appendChild(numRow);
+
+  // DOW row
+  const dowRow=document.createElement('tr');
+  const dEmpty=document.createElement('th');dEmpty.colSpan=2;dowRow.appendChild(dEmpty);
+  for(let d=0;d<DAYS;d++){
+    const th=document.createElement('th');th.className='th-dow'+(d===today?' today-col':'');
+    const dt=getDateForDay(d);th.textContent=dt?fmtDOW(dt):'';dowRow.appendChild(th);
+  }
+  frag.appendChild(dowRow);
+
+  // Habit rows
+  if(!S.habits.length){
+    const eRow=document.createElement('tr');eRow.className='empty-row';
+    const eTd=document.createElement('td');eTd.colSpan=DAYS+2;eTd.textContent='أضف أول عادة للبدء ◼';
+    eRow.appendChild(eTd);frag.appendChild(eRow);
+  } else {
+    S.habits.forEach(h=>{
+      const row=document.createElement('tr');row.className='habit-row';
+
+      const nameTd=document.createElement('td');nameTd.className='col-label';
+      const delBtn=document.createElement('button');
+      delBtn.className='del-btn';delBtn.innerHTML='&times;';delBtn.setAttribute('aria-label','حذف');
+      delBtn.onclick=()=>removeHabit(h.id);
+      const nSpan=document.createElement('span');nSpan.textContent=h.name;
+      nameTd.appendChild(delBtn);nameTd.appendChild(nSpan);
+      row.appendChild(nameTd);
+
+      const goalTd=document.createElement('td');goalTd.className='col-goal';goalTd.textContent=h.goal;
+      row.appendChild(goalTd);
+
+      for(let d=0;d<DAYS;d++){
+        const td=document.createElement('td');
+        td.className='cell'+(d===today?' today-col':d>today?' future-col':'');
+        const chk=document.createElement('div');
+        let cls='chk';
+        if(d===today)cls+=' today-chk';
+        if(d>today)cls+=' disabled-chk';
+        if(S.checks[h.id]&&S.checks[h.id][d])cls+=' done';
+        chk.className=cls;
+        if(d<=today){const dd=d;chk.onclick=()=>toggle(h.id,dd);}
+        td.appendChild(chk);row.appendChild(td);
+      }
+      frag.appendChild(row);
+    });
+  }
+
+  // Daily % row
+  const dRow=document.createElement('tr');dRow.className='daily-row';
+  const dlbl=document.createElement('td');dlbl.colSpan=2;dlbl.style.textAlign='right';dlbl.textContent='% اليوم';
+  dRow.appendChild(dlbl);
+  for(let d=0;d<DAYS;d++){
+    const td=document.createElement('td');if(d===today)td.className='today-col';
+    if(S.habits.length&&d<=today){
+      const cnt=S.habits.filter(h=>S.checks[h.id]&&S.checks[h.id][d]).length;
+      td.textContent=Math.round(cnt/S.habits.length*100)+'%';
+    }
+    dRow.appendChild(td);
+  }
+  frag.appendChild(dRow);
+  tbl.appendChild(frag);
+
+  // Stats
+  const activeDays=new Set();
+  Object.values(S.checks).forEach(v=>Object.entries(v).forEach(([d,c])=>{if(c)activeDays.add(d)}));
+  document.getElementById('stat-bar').innerHTML=
+    `<div class="pill">إجمالي الإنجازات: <strong>${totalDone}</strong></div>`+
+    `<div class="pill">أيام نشطة: <strong>${activeDays.size}</strong></div>`+
+    `<div class="pill">نسبة الإنجاز: <strong>${pct}%</strong></div>`+
+    `<div class="pill">عدد العادات: <strong>${S.habits.length}</strong></div>`;
+  renderExtras();
+}
+
+function exportPDF(){
+  calcDays();
+  const today=getTodayIdx();
+  const totalDone=Object.values(S.checks).reduce((a,v)=>a+Object.values(v).filter(Boolean).length,0);
+  const totalGoal=(S.habits.reduce((a,h)=>a+h.goal,0)*(DAYS/30))||1;
+  const pct=Math.round(totalDone/totalGoal*100);
+
+  let monthCols='';let prev=-1,cnt=0,lbl='';
+  for(let d=0;d<DAYS;d++){
+    const dt=getDateForDay(d);const m=dt?dt.getMonth():-1;
+    if(m!==prev){
+      if(cnt>0)monthCols+=`<th colspan="${cnt}" style="text-align:center;font-size:9px;color:#888;padding:3px;background:#1a1a1a;border:1px solid #2a2a2a">${lbl}</th>`;
+      prev=m;cnt=1;lbl=dt?fmtMonth(dt):'';
+    } else cnt++;
+  }
+  if(cnt>0)monthCols+=`<th colspan="${cnt}" style="text-align:center;font-size:9px;color:#888;padding:3px;background:#1a1a1a;border:1px solid #2a2a2a">${lbl}</th>`;
+
+  const numCols=Array.from({length:DAYS},(_,d)=>{
+    const dt=getDateForDay(d);
+    return`<th style="text-align:center;font-size:10px;color:${d===today?'#ef4444':'#888'};padding:2px;min-width:22px;background:#1a1a1a;border:1px solid #2a2a2a">${dt?dt.getDate():d+1}</th>`;
+  }).join('');
+  const dowCols=Array.from({length:DAYS},(_,d)=>{
+    const dt=getDateForDay(d);
+    return`<th style="text-align:center;font-size:9px;color:#555;padding:1px 0 4px;background:#1a1a1a;border:1px solid #2a2a2a">${dt?fmtDOWEN(dt):''}</th>`;
+  }).join('');
+
+  const rows=S.habits.map(h=>{
+    const done=getDone(h.id);const p=Math.round(done/(h.goal*(DAYS/30))*100);
+    const cells=Array.from({length:DAYS},(_,d)=>{
+      const v=S.checks[h.id]&&S.checks[h.id][d];
+      const bg=d===today?'background:#1a0808':'background:#111';
+      return`<td style="text-align:center;border:1px solid #2a2a2a;${bg};padding:2px">${v?'<span style="color:#dc2626;font-size:14px">✔</span>':'<span style="color:#333;font-size:11px">□</span>'}</td>`;
+    }).join('');
+    return`<tr>
+      <td style="text-align:right;padding:5px 12px;border:1px solid #2a2a2a;white-space:nowrap;font-size:12px;background:#141414">${escapeHTML(h.name)}</td>
+      <td style="text-align:center;padding:5px 8px;border:1px solid #2a2a2a;color:#666;font-size:11px;background:#141414">${h.goal}</td>
+      ${cells}
+      <td style="text-align:center;padding:5px 8px;border:1px solid #2a2a2a;color:#ef4444;font-weight:600;font-size:12px;background:#141414">${p}%</td>
+    </tr>`;
+  }).join('');
+
+  const html=`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+  <title>FORGE — تقرير العادات</title>
+  <style>
+    body{font-family:Arial,sans-serif;background:#0d0d0d;color:#e2e2e2;padding:2rem;direction:rtl}
+    h1{color:#dc2626;font-size:22px;letter-spacing:2px;margin-bottom:4px}
+    .meta{color:#555;font-size:11px;margin-bottom:1rem}
+    .pills{display:flex;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap}
+    .pill{background:#1c1c1c;border:1px solid #2a2a2a;border-radius:20px;padding:5px 16px;font-size:12px;color:#888}
+    .pill b{color:#ef4444}
+    table{border-collapse:collapse;width:100%;font-size:11px;margin-bottom:2rem}
+    @media print{
+      body{background:#fff;color:#000}
+      h1{color:#8b0000}
+      .pill{background:#f5f5f5;border-color:#ddd;color:#555}
+      .pill b{color:#8b0000}
+    }
+  </style></head><body>
+  <h1>FORGE — تقرير العادات</h1>
+  <div class="meta">تاريخ البداية: ${S.startDate||'—'} &nbsp;·&nbsp; اليوم ${today>=0?today+1:'—'} من ${DAYS} &nbsp;·&nbsp; تاريخ التصدير: ${new Date().toLocaleDateString('ar-EG')}</div>
+  <div class="pills">
+    <div class="pill">إجمالي الإنجازات: <b>${totalDone}</b></div>
+    <div class="pill">نسبة الإنجاز: <b>${pct}%</b></div>
+    <div class="pill">عدد العادات: <b>${S.habits.length}</b></div>
+  </div>
+  <table><thead>
+    <tr><th colspan="2" style="border:1px solid #2a2a2a;background:#1a1a1a"></th>${monthCols}<th style="border:1px solid #2a2a2a;background:#1a1a1a"></th></tr>
+    <tr>
+      <th style="text-align:right;padding:4px 12px;border:1px solid #2a2a2a;background:#1a1a1a;color:#888;font-size:11px">العادة</th>
+      <th style="text-align:center;border:1px solid #2a2a2a;background:#1a1a1a;color:#888;font-size:11px">الهدف</th>
+      ${numCols}
+      <th style="text-align:center;border:1px solid #2a2a2a;background:#1a1a1a;color:#888;font-size:11px">الإنجاز</th>
+    </tr>
+    <tr><th colspan="2" style="border:1px solid #2a2a2a;background:#1a1a1a"></th>${dowCols}<th style="border:1px solid #2a2a2a;background:#1a1a1a"></th></tr>
+  </thead><tbody>
+    ${rows||'<tr><td colspan="'+(DAYS+3)+'" style="text-align:center;padding:2rem;color:#555">لا توجد عادات</td></tr>'}
+  </tbody></table>
+  <div style="color:#333;font-size:10px;text-align:center;margin-top:2rem">FORGE — اطبع هذه الصفحة أو احفظها PDF من Ctrl+P</div>
+  </body></html>`;
+
+  const w=window.open('','_blank');
+  if(w){w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print();}catch(e){}},400);return;}
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='forge-report.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+render();
+loadReflection();
+setTimeout(()=>{const c=document.querySelector('th.th-day-num.today-col');if(c)c.scrollIntoView({inline:'center',block:'nearest'});},0);
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyAXlz_cVlw9-FPTQcPYb3mdQ34A8gE8MKI",
+  authDomain:"forge-3dc9b.firebaseapp.com",
+  projectId:"forge-3dc9b",
+  storageBucket:"forge-3dc9b.firebasestorage.app",
+  messagingSenderId:"643370232947",
+  appId:"1:643370232947:web:6ea03fb7c765cc83068e06"
+};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let uid=null,ready=false,timer=null;
+
+const ERR={
+  'auth/invalid-email':'البريد الإلكتروني غير صحيح',
+  'auth/missing-email':'اكتب البريد الإلكتروني',
+  'auth/missing-password':'اكتب كلمة المرور',
+  'auth/weak-password':'كلمة المرور ضعيفة (6 أحرف على الأقل)',
+  'auth/email-already-in-use':'الإيميل ده متسجل قبل كده، جرّب تدخل',
+  'auth/invalid-credential':'الإيميل أو كلمة المرور غلط',
+  'auth/wrong-password':'الإيميل أو كلمة المرور غلط',
+  'auth/user-not-found':'الإيميل أو كلمة المرور غلط',
+  'auth/too-many-requests':'محاولات كتير، استنى شوية وجرّب تاني',
+  'auth/network-request-failed':'مفيش اتصال بالإنترنت',
+  'auth/unauthorized-domain':'الدومين ده مش مضاف في Firebase (Authorized domains)',
+  'auth/operation-not-supported-in-this-environment':'لازم تفتح الموقع من رابط على الإنترنت (مش كملف على الجهاز)',
+  'auth/popup-closed-by-user':'',
+  'auth/cancelled-popup-request':''
+};
+function showErr(e){const c=(e&&e.code)||'';$('auth-err').textContent=(c in ERR)?ERR[c]:'حصلت مشكلة، حاول تاني ('+(c||e)+')';}
+function creds(){return [$('auth-email').value.trim(),$('auth-pass').value];}
+function setStatus(t){$('sync-status').textContent=t;}
+
+window.fbLogin=async()=>{$('auth-err').textContent='';const [e,p]=creds();try{await signInWithEmailAndPassword(auth,e,p);}catch(x){showErr(x);}};
+window.fbSignup=async()=>{$('auth-err').textContent='';const [e,p]=creds();try{await createUserWithEmailAndPassword(auth,e,p);}catch(x){showErr(x);}};
+window.fbGoogle=async()=>{
+  $('auth-err').textContent='';
+  const prov=new GoogleAuthProvider();
+  try{await signInWithPopup(auth,prov);}
+  catch(x){
+    if(x&&x.code==='auth/popup-blocked'){try{await signInWithRedirect(auth,prov);}catch(y){showErr(y);}}
+    else showErr(x);
+  }
+};
+window.fbLogout=async()=>{try{await signOut(auth);}catch(e){}};
+
+window.cloudSave=function(){
+  if(!uid||!ready)return;
+  setStatus('جاري الحفظ...');
+  clearTimeout(timer);
+  const myUid=uid;
+  timer=setTimeout(async()=>{
+    try{
+      await setDoc(doc(db,'users',myUid),{state:JSON.parse(JSON.stringify(S)),updatedAt:serverTimestamp()});
+      if(uid===myUid)setStatus('☁ تم الحفظ');
+    }catch(e){console.error(e);setStatus('⚠ فشل الحفظ، تأكد من الإنترنت');}
+  },500);
+};
+
+function showForm(){$('auth-loading').style.display='none';$('auth-form').style.display='flex';$('auth-overlay').classList.remove('hide');}
+function showLoading(){$('auth-form').style.display='none';$('auth-loading').style.display='block';$('auth-overlay').classList.remove('hide');}
+
+onAuthStateChanged(auth,async user=>{
+  clearTimeout(timer);
+  if(!user){
+    uid=null;ready=false;
+    applyState(null,{});
+    $('user-info').textContent='';setStatus('');
+    $('auth-pass').value='';
+    showForm();
+    return;
+  }
+  uid=user.uid;ready=false;
+  showLoading();
+  try{
+    const ref=doc(db,'users',uid);
+    const snap=await getDoc(ref);
+    let st={},isNew=false,usedLegacy=false;
+    if(snap.exists()&&snap.data().state){st=snap.data().state;}
+    else{
+      isNew=true;
+      try{
+        const d=localStorage.getItem('forge_v3');
+        if(d){const p=JSON.parse(d);if(p&&p.habits&&p.habits.length){st=p;usedLegacy=true;}}
+      }catch(e){}
+    }
+    applyState(uid,st);
+    ready=true;
+    if(isNew){
+      await setDoc(ref,{state:JSON.parse(JSON.stringify(S)),updatedAt:serverTimestamp()});
+      if(usedLegacy){try{localStorage.removeItem('forge_v3');}catch(e){}}
+    }
+    $('user-info').textContent=user.email||user.displayName||'';
+    setStatus('☁ متزامن');
+    $('auth-overlay').classList.add('hide');
+  }catch(e){
+    console.error(e);
+    uid=null;ready=false;
+    await signOut(auth).catch(()=>{});
+    showForm();
+    $('auth-err').textContent='مقدرناش نحمّل بياناتك، تأكد من الإنترنت وجرّب تاني';
+  }
+});
+</script>
+</body>
+</html>
